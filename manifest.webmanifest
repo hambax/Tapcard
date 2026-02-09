@@ -1,0 +1,18 @@
+{
+  "name": "TapCard",
+  "short_name": "TapCard",
+  "description": "Your professional network, remembered",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F8F7F4",
+  "theme_color": "#2D5A47",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-NZ">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -19,7 +19,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect fill='%232D5A47' width='32' height='32' rx='8'/><text x='16' y='22' font-size='18' text-anchor='middle' fill='white' font-family='serif'>T</text></svg>">
   
   <!-- Manifest -->
-  <link rel="manifest" href="data:application/json,{%22name%22:%22TapCard%22,%22short_name%22:%22TapCard%22,%22description%22:%22Your professional network, remembered%22,%22start_url%22:%22.%22,%22display%22:%22standalone%22,%22background_color%22:%22%23F8F7F4%22,%22theme_color%22:%22%232D5A47%22,%22icons%22:[{%22src%22:%22data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect fill='%232D5A47' width='512' height='512' rx='100'/><text x='256' y='320' font-size='240' text-anchor='middle' fill='white' font-family='serif'>T</text></svg>%22,%22sizes%22:%22512x512%22,%22type%22:%22image/svg+xml%22}]}">
+  <link rel="manifest" href="manifest.webmanifest">
   
   <title>TapCard</title>
   
@@ -690,11 +690,15 @@
         <div class="share-actions">
           <button class="btn btn-primary" id="tapShareBtn">
             <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.348 14.651a3.75 3.75 0 010-5.303m5.304 0a3.75 3.75 0 010 5.303m-7.425 2.122a6.75 6.75 0 010-9.546m9.546 0a6.75 6.75 0 010 9.546M5.106 18.894c-3.808-3.808-3.808-9.98 0-13.789m13.788 0c3.808 3.808 3.808 9.981 0 13.79M12 12h.008v.007H12V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" /></svg>
-            Tap to Share (NFC)
+            Tap to Share (NFC URL)
           </button>
           <button class="btn btn-secondary" id="copyLinkBtn">
             <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" /></svg>
             Copy Link
+          </button>
+          <button class="btn btn-secondary" id="downloadVcardBtn">
+            <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-12-6 3 3m0 0 3-3m-3 3V3" /></svg>
+            Download vCard
           </button>
         </div>
       </div>
@@ -1220,6 +1224,53 @@
       return text.trim();
     }
 
+    function getActiveShareFields() {
+      return [...document.querySelectorAll('.toggle.active')].map(el => el.dataset.field);
+    }
+
+    function buildShareCardPayload() {
+      const visible = new Set(getActiveShareFields());
+      return {
+        name: myCard.name || '',
+        title: myCard.title || '',
+        email: visible.has('email') ? (myCard.email || '') : '',
+        phone: visible.has('phone') ? (myCard.phone || '') : '',
+        linkedin: visible.has('linkedin') ? (myCard.linkedin || '') : '',
+        website: visible.has('website') ? (myCard.website || '') : ''
+      };
+    }
+
+    function toBase64Url(text) {
+      return btoa(unescape(encodeURIComponent(text))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+    }
+
+    function getShareUrl() {
+      const payload = buildShareCardPayload();
+      if (!payload.name) return '';
+      const encoded = toBase64Url(JSON.stringify(payload));
+      return `${window.location.origin}${window.location.pathname}#tapcard=${encoded}`;
+    }
+
+    function getVCardText() {
+      const payload = buildShareCardPayload();
+      if (!payload.name) return '';
+      const [firstName, ...rest] = payload.name.split(' ');
+      const lastName = rest.join(' ');
+      const lines = [
+        'BEGIN:VCARD',
+        'VERSION:3.0',
+        `FN:${payload.name}`,
+        `N:${lastName};${firstName};;;`
+      ];
+      if (payload.title) lines.push(`TITLE:${payload.title}`);
+      if (payload.email) lines.push(`EMAIL;TYPE=INTERNET:${payload.email}`);
+      if (payload.phone) lines.push(`TEL;TYPE=CELL:${payload.phone}`);
+      if (payload.linkedin) lines.push(`URL:${payload.linkedin}`);
+      if (payload.website) lines.push(`URL:${payload.website}`);
+      lines.push('END:VCARD');
+      return lines.join('\n');
+    }
+
     // ===== Voice Recording =====
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
@@ -1228,7 +1279,7 @@
       recognition = new SpeechRecognition();
       recognition.continuous = true;
       recognition.interimResults = true;
-      recognition.lang = 'en-US';
+      recognition.lang = 'en-NZ';
       isRecording = true;
       recordingSeconds = 0;
       $('recordBtn').classList.add('recording');
@@ -1381,7 +1432,7 @@
           email: $('newEmail').value.trim(),
           phone: $('newPhone').value.trim(),
           event: $('newEvent').value.trim() || 'Added manually',
-          date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+          date: new Date().toLocaleDateString('en-NZ', { month: 'short', day: 'numeric', year: 'numeric' }),
           tags: $('newTags').value.split(',').map(t => t.trim()).filter(Boolean),
           notes: ''
         });
@@ -1501,24 +1552,75 @@
       $('inputTitle').addEventListener('input', updateShareView);
 
       // Share buttons
-      $('tapShareBtn').addEventListener('click', () => showToast('NFC coming soon'));
+      $('tapShareBtn').addEventListener('click', async () => {
+        const shareUrl = getShareUrl();
+        if (!shareUrl) {
+          showToast('Add your name before sharing');
+          return;
+        }
+        if ('NDEFReader' in window) {
+          try {
+            const ndef = new NDEFReader();
+            await ndef.write({
+              records: [
+                { recordType: 'url', data: shareUrl }
+              ]
+            });
+            showToast('Ready to tap and share');
+            return;
+          } catch {
+            // Fall through to next sharing option.
+          }
+        }
+        if (navigator.share) {
+          try {
+            await navigator.share({
+              title: myCard.name || 'TapCard',
+              text: 'TapCard contact details',
+              url: shareUrl
+            });
+            return;
+          } catch (err) {
+            if (err.name !== 'AbortError') showToast('Could not share');
+            return;
+          }
+        }
+        navigator.clipboard.writeText(shareUrl);
+        showToast('Link copied for sharing');
+      });
+
       $('copyLinkBtn').addEventListener('click', () => {
-        navigator.clipboard.writeText(`https://tapcard.app/u/${encodeURIComponent(myCard.name || 'me')}`);
-        showToast('Link copied!');
+        const shareUrl = getShareUrl();
+        if (!shareUrl) {
+          showToast('Add your name before sharing');
+          return;
+        }
+        navigator.clipboard.writeText(shareUrl);
+        showToast('Link copied');
+      });
+
+      $('downloadVcardBtn').addEventListener('click', () => {
+        const vcard = getVCardText();
+        if (!vcard) {
+          showToast('Add your name before exporting');
+          return;
+        }
+        const blob = new Blob([vcard], { type: 'text/vcard;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = `${(myCard.name || 'tapcard-contact').replace(/\s+/g, '-').toLowerCase()}.vcf`;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        URL.revokeObjectURL(url);
+        showToast('vCard downloaded');
       });
     }
 
     // ===== Service Worker =====
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('data:text/javascript;base64,' + btoa(`
-        const CACHE = 'tapcard-v1';
-        self.addEventListener('install', e => self.skipWaiting());
-        self.addEventListener('activate', e => e.waitUntil(clients.claim()));
-        self.addEventListener('fetch', e => {
-          if (e.request.method !== 'GET') return;
-          e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
-        });
-      `)).catch(() => {});
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
 
     // ===== Start =====
