@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  
+  <!-- PWA Meta Tags -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="TapCard">
+  <meta name="application-name" content="TapCard">
+  <meta name="theme-color" content="#2D5A47">
+  <meta name="msapplication-TileColor" content="#2D5A47">
+  <meta name="format-detection" content="telephone=no">
+  
+  <!-- Icons -->
+  <link rel="apple-touch-icon" sizes="180x180" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect fill='%232D5A47' width='180' height='180' rx='40'/><text x='90' y='115' font-size='80' text-anchor='middle' fill='white' font-family='serif'>T</text></svg>">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect fill='%232D5A47' width='32' height='32' rx='8'/><text x='16' y='22' font-size='18' text-anchor='middle' fill='white' font-family='serif'>T</text></svg>">
+  
+  <!-- Manifest -->
+  <link rel="manifest" href="data:application/json,{%22name%22:%22TapCard%22,%22short_name%22:%22TapCard%22,%22description%22:%22Your professional network, remembered%22,%22start_url%22:%22.%22,%22display%22:%22standalone%22,%22background_color%22:%22%23F8F7F4%22,%22theme_color%22:%22%232D5A47%22,%22icons%22:[{%22src%22:%22data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect fill='%232D5A47' width='512' height='512' rx='100'/><text x='256' y='320' font-size='240' text-anchor='middle' fill='white' font-family='serif'>T</text></svg>%22,%22sizes%22:%22512x512%22,%22type%22:%22image/svg+xml%22}]}">
+  
+  <title>TapCard</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    :root {
+      --bg: #F8F7F4;
+      --card-bg: #FFFFFF;
+      --text-primary: #1A1A1A;
+      --text-secondary: #6B6B6B;
+      --text-tertiary: #9A9A9A;
+      --accent: #2D5A47;
+      --accent-light: #E8F0EC;
+      --border: #E5E4E1;
+      --shadow: rgba(0, 0, 0, 0.08);
+      --danger: #DC2626;
+      --danger-light: #FEE2E2;
+      --safe-top: env(safe-area-inset-top);
+      --safe-bottom: env(safe-area-inset-bottom);
+    }
+    html, body { 
+      font-family: Inter, -apple-system, sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      min-height: -webkit-fill-available;
+      color: var(--text-primary);
+      overscroll-behavior: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    body {
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+    }
+    .app {
+      max-width: 1200px;
+      margin: 0 auto;
+      min-height: 100vh;
+      min-height: -webkit-fill-available;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    /* Splash/Loading Screen */
+    .splash {
+      position: fixed;
+      inset: 0;
+      background: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      z-index: 9999;
+      transition: opacity 0.4s ease, visibility 0.4s ease;
+    }
+    .splash.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .splash-logo { font-family: 'Instrument Serif', serif; font-size: 48px; color: white; margin-bottom: 8px; }
+    .splash-tagline { color: rgba(255,255,255,0.7); font-size: 14px; }
+    
+    /* Header */
+    header {
+      padding: 12px 20px;
+      padding-top: calc(12px + var(--safe-top));
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      border-bottom: 1px solid var(--border);
+    }
+    .logo { font-family: 'Instrument Serif', serif; font-size: 26px; cursor: pointer; user-select: none; }
+    .header-right { display: flex; align-items: center; gap: 10px; }
+    .desktop-nav { display: none; gap: 8px; }
+    .desktop-nav-item {
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      color: var(--text-secondary);
+      border: none;
+      background: none;
+      transition: all 0.2s;
+    }
+    .desktop-nav-item:hover { background: var(--card-bg); color: var(--text-primary); }
+    .desktop-nav-item.active { background: var(--accent-light); color: var(--accent); }
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--card-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      -webkit-touch-callout: none;
+    }
+    .icon-btn:active { transform: scale(0.95); }
+    .icon-btn svg { width: 18px; height: 18px; stroke: var(--text-secondary); }
+    
+    /* Views */
+    .view { display: none; flex: 1; }
+    .view.active { display: flex; }
+    
+    /* Rolodex View */
+    .rolodex-view { flex-direction: column; padding: 16px 20px; }
+    .search-container { max-width: 500px; width: 100%; margin: 0 auto 20px; }
+    .search-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      transition: all 0.2s;
+    }
+    .search-bar:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-light); }
+    .search-bar svg { width: 18px; height: 18px; stroke: var(--text-tertiary); flex-shrink: 0; }
+    .search-bar input { flex: 1; border: none; outline: none; font-size: 16px; background: transparent; }
+    .search-bar input::placeholder { color: var(--text-tertiary); }
+    
+    .rolodex-container { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; touch-action: pan-y; }
+    .rolodex { 
+      width: 100%; 
+      max-width: 360px; 
+      height: 480px; 
+      position: relative; 
+      touch-action: none;
+      user-select: none;
+    }
+    .contact-card {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      background: var(--card-bg);
+      border-radius: 20px;
+      padding: 28px 24px;
+      box-shadow: 0 2px 8px var(--shadow), 0 12px 40px var(--shadow);
+      transition: transform 0.4s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.4s ease;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      will-change: transform;
+      -webkit-touch-callout: none;
+    }
+    .contact-card.dragging { transition: none; }
+    .contact-card.active { z-index: 50; transform: translateY(0) scale(1); opacity: 1; }
+    .contact-card.prev { z-index: 40; transform: translateY(-30px) scale(0.88); opacity: 0; pointer-events: none; }
+    .contact-card.next { z-index: 30; transform: translateY(36px) scale(0.94); opacity: 1; pointer-events: none; }
+    .contact-card.next-next { z-index: 20; transform: translateY(64px) scale(0.88); opacity: 0.7; pointer-events: none; }
+    .contact-card.hidden-above, .contact-card.hidden-below { opacity: 0; pointer-events: none; z-index: 10; }
+    
+    .card-header { margin-bottom: 20px; }
+    .contact-name {
+      font-family: 'Instrument Serif', serif;
+      font-size: clamp(28px, 7vw, 40px);
+      font-weight: 400;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      margin-bottom: 4px;
+    }
+    .contact-title {
+      font-family: 'Instrument Serif', serif;
+      font-style: italic;
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+    .card-details { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+    .detail-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      padding: 6px 8px;
+      margin: 0 -8px;
+      border-radius: 8px;
+      transition: background 0.2s;
+    }
+    .detail-row:active { background: var(--bg); }
+    .detail-row svg { width: 16px; height: 16px; stroke: var(--text-tertiary); flex-shrink: 0; }
+    .detail-row span { font-size: 13px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-context { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border); }
+    .context-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-tertiary); margin-bottom: 6px; }
+    .context-event { font-size: 12px; color: var(--text-secondary); margin-bottom: 10px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag {
+      padding: 4px 10px;
+      background: var(--accent-light);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 500;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tag:active { background: var(--accent); color: white; }
+    
+    .card-expand-hint {
+      position: absolute;
+      bottom: 14px;
+      right: 14px;
+      font-size: 10px;
+      color: var(--text-tertiary);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      opacity: 0.7;
+    }
+    .card-expand-hint svg { width: 12px; height: 12px; }
+    
+    .has-notes-indicator { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; color: var(--accent); margin-top: 8px; }
+    .has-notes-indicator svg { width: 12px; height: 12px; }
+    
+    .nav-controls { display: flex; align-items: center; gap: 14px; margin-top: 20px; }
+    .nav-arrow {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--card-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .nav-arrow:active:not(:disabled) { transform: scale(0.95); background: var(--accent-light); }
+    .nav-arrow:disabled { opacity: 0.3; cursor: not-allowed; }
+    .nav-arrow svg { width: 20px; height: 20px; stroke: var(--text-secondary); }
+    .nav-dots { display: flex; gap: 6px; }
+    .nav-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); cursor: pointer; transition: all 0.2s; }
+    .nav-dot.active { background: var(--accent); transform: scale(1.3); }
+    .contact-counter { margin-top: 12px; font-size: 12px; color: var(--text-tertiary); }
+    
+    /* Modals */
+    .modal-base {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.5);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 200;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+    .modal-base.active { display: flex; }
+    .modal-base.center { align-items: center; padding: 20px; }
+    
+    .modal-sheet {
+      background: var(--card-bg);
+      border-radius: 24px 24px 0 0;
+      width: 100%;
+      max-height: 92vh;
+      overflow-y: auto;
+      box-shadow: 0 -4px 40px rgba(0,0,0,0.15);
+      padding-bottom: calc(20px + var(--safe-bottom));
+      animation: slideUp 0.3s ease;
+    }
+    .modal-base.center .modal-sheet {
+      border-radius: 24px;
+      max-width: 480px;
+      padding-bottom: 28px;
+      animation: fadeScale 0.2s ease;
+    }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    @keyframes fadeScale { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+    
+    .modal-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 12px auto; }
+    .modal-header { padding: 8px 24px 20px; position: relative; }
+    .modal-header-row { display: flex; justify-content: space-between; align-items: center; }
+    .modal-title { font-family: 'Instrument Serif', serif; font-size: 24px; }
+    .modal-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: var(--bg);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+    .modal-close:active { background: var(--border); }
+    .modal-close svg { width: 18px; height: 18px; stroke: var(--text-secondary); }
+    .modal-body { padding: 0 24px; }
+    .modal-actions { padding: 20px 24px 0; display: flex; gap: 12px; }
+    
+    /* Detail Modal Specifics */
+    .detail-header-actions { display: flex; gap: 8px; }
+    .detail-share-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: var(--accent-light);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .detail-share-btn:active { background: var(--accent); }
+    .detail-share-btn:active svg { stroke: white; }
+    .detail-share-btn svg { width: 16px; height: 16px; stroke: var(--accent); }
+    
+    .detail-section { margin-bottom: 24px; }
+    .detail-section:last-child { margin-bottom: 0; }
+    .detail-section-title {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-tertiary);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .detail-section-title svg { width: 14px; height: 14px; stroke: var(--text-tertiary); }
+    
+    /* Voice Recorder */
+    .voice-recorder { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .record-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: none;
+      background: var(--accent);
+      color: white;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      flex-shrink: 0;
+    }
+    .record-btn:active { transform: scale(0.95); }
+    .record-btn.recording { background: var(--danger); animation: pulse 1.5s infinite; }
+    .record-btn svg { width: 22px; height: 22px; }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.4); }
+      50% { box-shadow: 0 0 0 12px rgba(220, 38, 38, 0); }
+    }
+    .record-status { flex: 1; font-size: 13px; color: var(--text-secondary); }
+    .record-status.recording { color: var(--danger); font-weight: 500; }
+    .record-timer { font-family: monospace; font-size: 14px; color: var(--text-tertiary); }
+    
+    .notes-textarea {
+      width: 100%;
+      min-height: 100px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 16px;
+      font-family: inherit;
+      line-height: 1.5;
+      resize: none;
+      background: var(--bg);
+      transition: all 0.2s;
+    }
+    .notes-textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-light); background: var(--card-bg); }
+    
+    .transcription-preview {
+      background: var(--accent-light);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      color: var(--accent);
+      font-style: italic;
+      display: none;
+    }
+    .transcription-preview.active { display: block; }
+    
+    /* Share Contact */
+    .share-contact-preview {
+      background: var(--bg);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .share-contact-preview .contact-name { font-size: 18px; margin-bottom: 2px; }
+    .share-contact-preview .contact-title { font-size: 12px; margin-bottom: 10px; }
+    .share-contact-preview .preview-details { font-size: 12px; color: var(--text-secondary); line-height: 1.5; }
+    .share-options { display: flex; flex-direction: column; gap: 8px; }
+    .share-option-btn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card-bg);
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: left;
+    }
+    .share-option-btn:active { border-color: var(--accent); background: var(--accent-light); }
+    .share-option-btn svg { width: 20px; height: 20px; stroke: var(--accent); flex-shrink: 0; }
+    .share-option-btn .option-text { flex: 1; }
+    .share-option-btn .option-title { font-size: 14px; font-weight: 500; color: var(--text-primary); }
+    .share-option-btn .option-desc { font-size: 11px; color: var(--text-tertiary); margin-top: 1px; }
+    
+    /* Form Elements */
+    .form-section { margin-bottom: 20px; }
+    .form-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-tertiary); margin-bottom: 8px; display: block; }
+    .form-input {
+      width: 100%;
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 16px;
+      font-family: inherit;
+      background: var(--card-bg);
+      transition: all 0.2s;
+    }
+    .form-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-light); }
+    .form-input.large { font-family: 'Instrument Serif', serif; font-size: 24px; }
+    .form-input.italic { font-family: 'Instrument Serif', serif; font-style: italic; }
+    .form-grid { display: flex; flex-direction: column; gap: 10px; }
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .toggle-row:last-child { border-bottom: none; }
+    .toggle-label { font-size: 14px; }
+    .toggle {
+      width: 48px;
+      height: 28px;
+      background: var(--border);
+      border-radius: 14px;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .toggle.active { background: var(--accent); }
+    .toggle::after {
+      content: '';
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      background: white;
+      border-radius: 50%;
+      top: 2px;
+      left: 2px;
+      transition: transform 0.2s;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+    }
+    .toggle.active::after { transform: translateX(20px); }
+    
+    /* Buttons */
+    .btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px 20px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+      border: none;
+      font-family: inherit;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--accent); color: white; }
+    .btn-secondary { background: var(--bg); color: var(--text-primary); border: 1px solid var(--border); }
+    .btn-danger { background: var(--danger-light); color: var(--danger); }
+    .btn svg { width: 18px; height: 18px; }
+    .btn.flex-1 { flex: 1; }
+    
+    /* Share View */
+    .share-view { flex-direction: column; align-items: center; justify-content: center; padding: 30px 20px; }
+    .share-card {
+      width: 100%;
+      max-width: 360px;
+      background: var(--card-bg);
+      border-radius: 20px;
+      padding: 32px 28px;
+      box-shadow: 0 2px 8px var(--shadow), 0 12px 40px var(--shadow);
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+    .share-card .contact-name { margin-bottom: 4px; }
+    .share-card .contact-title { margin-bottom: 28px; }
+    .qr-placeholder {
+      width: 160px;
+      height: 160px;
+      background: var(--bg);
+      border-radius: 16px;
+      margin: 0 auto 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px dashed var(--border);
+    }
+    .qr-placeholder svg { width: 40px; height: 40px; stroke: var(--text-tertiary); }
+    .share-view .share-actions { display: flex; flex-direction: column; gap: 10px; }
+    
+    /* My Card View */
+    .mycard-view { flex-direction: column; padding: 20px; max-width: 500px; margin: 0 auto; width: 100%; }
+    
+    /* Bottom Nav */
+    .bottom-nav {
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 20px;
+      padding-bottom: calc(8px + var(--safe-bottom));
+      background: var(--card-bg);
+      border-top: 1px solid var(--border);
+    }
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      padding: 8px 20px;
+      border-radius: 12px;
+      color: var(--text-secondary);
+      transition: all 0.2s;
+      border: none;
+      background: none;
+      font-family: inherit;
+    }
+    .nav-item:active { background: var(--bg); }
+    .nav-item.active { color: var(--accent); }
+    .nav-item svg { width: 24px; height: 24px; stroke: currentColor; }
+    .nav-item span { font-size: 10px; font-weight: 500; }
+    
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: calc(80px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--text-primary);
+      color: white;
+      padding: 12px 20px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 500;
+      opacity: 0;
+      transition: all 0.3s ease;
+      z-index: 300;
+      pointer-events: none;
+    }
+    .toast.active { opacity: 1; transform: translateX(-50%) translateY(0); }
+    
+    /* Empty State */
+    .empty-state { text-align: center; padding: 40px 20px; }
+    .empty-state svg { width: 56px; height: 56px; stroke: var(--border); margin-bottom: 12px; }
+    .empty-state h3 { font-family: 'Instrument Serif', serif; font-size: 22px; margin-bottom: 6px; }
+    .empty-state p { color: var(--text-tertiary); font-size: 14px; margin-bottom: 20px; }
+    
+    /* Onboarding */
+    .onboarding { padding: 40px 24px; text-align: center; }
+    .onboarding-icon { width: 80px; height: 80px; background: var(--accent-light); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; }
+    .onboarding-icon svg { width: 40px; height: 40px; stroke: var(--accent); }
+    .onboarding h2 { font-family: 'Instrument Serif', serif; font-size: 28px; margin-bottom: 8px; }
+    .onboarding p { color: var(--text-secondary); font-size: 14px; line-height: 1.5; margin-bottom: 24px; }
+    
+    /* Offline indicator */
+    .offline-indicator {
+      position: fixed;
+      top: calc(var(--safe-top) + 60px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: var(--text-primary);
+      color: white;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 500;
+      opacity: 0;
+      transition: all 0.3s ease;
+      z-index: 150;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .offline-indicator.active { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .offline-indicator svg { width: 14px; height: 14px; }
+    
+    @media (min-width: 768px) {
+      header { padding: 16px 40px; }
+      .desktop-nav { display: flex; }
+      .bottom-nav { display: none; }
+      .rolodex-view { padding: 30px 40px; }
+      .rolodex { max-width: 400px; height: 520px; }
+      .contact-card { padding: 32px 28px; }
+      .share-view { padding: 50px 40px; }
+      .mycard-view { padding: 50px 40px; }
+      .toast { bottom: 40px; }
+      .modal-base { align-items: center; padding: 20px; }
+      .modal-sheet { border-radius: 24px; max-width: 480px; padding-bottom: 28px; }
+      .modal-handle { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Splash Screen -->
+  <div class="splash" id="splash">
+    <div class="splash-logo">TapCard</div>
+    <div class="splash-tagline">Your network, remembered</div>
+  </div>
+
+  <!-- Offline Indicator -->
+  <div class="offline-indicator" id="offlineIndicator">
+    <svg fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg>
+    Offline Mode
+  </div>
+
+  <div class="app">
+    <header>
+      <div class="logo" id="logoBtn">TapCard</div>
+      <div class="header-right">
+        <nav class="desktop-nav">
+          <button class="desktop-nav-item active" data-view="rolodexView">Rolodex</button>
+          <button class="desktop-nav-item" data-view="shareView">Share</button>
+          <button class="desktop-nav-item" data-view="myCardView">My Card</button>
+        </nav>
+        <button class="icon-btn" id="addBtn" title="Add contact">
+          <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="view rolodex-view active" id="rolodexView">
+      <div class="search-container">
+        <div class="search-bar">
+          <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
+          <input type="text" placeholder="Search contacts..." id="searchInput">
+        </div>
+      </div>
+      <div class="rolodex-container" id="rolodexContainer">
+        <div class="rolodex" id="rolodex"></div>
+        <div class="nav-controls" id="navControls">
+          <button class="nav-arrow" id="prevBtn" aria-label="Previous contact">
+            <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" /></svg>
+          </button>
+          <div class="nav-dots" id="navDots"></div>
+          <button class="nav-arrow" id="nextBtn" aria-label="Next contact">
+            <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
+          </button>
+        </div>
+        <div class="contact-counter" id="contactCounter"></div>
+      </div>
+    </div>
+
+    <div class="view share-view" id="shareView">
+      <div class="share-card">
+        <h1 class="contact-name" id="shareName">Your Name</h1>
+        <p class="contact-title" id="shareTitle">Your title</p>
+        <div class="qr-placeholder">
+          <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z" /><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 6.75h.75v.75h-.75v-.75zM6.75 16.5h.75v.75h-.75v-.75zM16.5 6.75h.75v.75h-.75v-.75zM13.5 13.5h.75v.75h-.75v-.75zM13.5 19.5h.75v.75h-.75v-.75zM19.5 13.5h.75v.75h-.75v-.75zM19.5 19.5h.75v.75h-.75v-.75zM16.5 16.5h.75v.75h-.75v-.75z" /></svg>
+        </div>
+        <div class="share-actions">
+          <button class="btn btn-primary" id="tapShareBtn">
+            <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.348 14.651a3.75 3.75 0 010-5.303m5.304 0a3.75 3.75 0 010 5.303m-7.425 2.122a6.75 6.75 0 010-9.546m9.546 0a6.75 6.75 0 010 9.546M5.106 18.894c-3.808-3.808-3.808-9.98 0-13.789m13.788 0c3.808 3.808 3.808 9.981 0 13.79M12 12h.008v.007H12V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" /></svg>
+            Tap to Share (NFC)
+          </button>
+          <button class="btn btn-secondary" id="copyLinkBtn">
+            <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" /></svg>
+            Copy Link
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="view mycard-view" id="myCardView">
+      <div class="form-section">
+        <label class="form-label">Your Name</label>
+        <input type="text" class="form-input large" id="inputName" placeholder="Your name">
+      </div>
+      <div class="form-section">
+        <label class="form-label">Title & Company</label>
+        <input type="text" class="form-input italic" id="inputTitle" placeholder="Designer at Company">
+      </div>
+      <div class="form-section">
+        <label class="form-label">Contact Details</label>
+        <div class="form-grid">
+          <input type="email" class="form-input" id="inputEmail" placeholder="Email">
+          <input type="tel" class="form-input" id="inputPhone" placeholder="Phone">
+          <input type="url" class="form-input" id="inputLinkedIn" placeholder="LinkedIn URL">
+          <input type="url" class="form-input" id="inputWebsite" placeholder="Website">
+        </div>
+      </div>
+      <div class="form-section">
+        <label class="form-label">Sharing Preferences</label>
+        <div class="toggle-row"><span class="toggle-label">Share email</span><div class="toggle active" data-field="email"></div></div>
+        <div class="toggle-row"><span class="toggle-label">Share phone</span><div class="toggle" data-field="phone"></div></div>
+        <div class="toggle-row"><span class="toggle-label">Share LinkedIn</span><div class="toggle active" data-field="linkedin"></div></div>
+        <div class="toggle-row"><span class="toggle-label">Share website</span><div class="toggle active" data-field="website"></div></div>
+      </div>
+      <button class="btn btn-primary" id="saveCardBtn">
+        <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>
+        Save My Card
+      </button>
+    </div>
+
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-view="rolodexView">
+        <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 9h3.75M15 12h3.75M15 15h3.75M4.5 19.5h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5zm6-10.125a1.875 1.875 0 11-3.75 0 1.875 1.875 0 013.75 0zm1.294 6.336a6.721 6.721 0 01-3.17.789 6.721 6.721 0 01-3.168-.789 3.376 3.376 0 016.338 0z" /></svg>
+        <span>Rolodex</span>
+      </button>
+      <button class="nav-item" data-view="shareView">
+        <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 7.5h-.75A2.25 2.25 0 004.5 9.75v7.5a2.25 2.25 0 002.25 2.25h7.5a2.25 2.25 0 002.25-2.25v-7.5a2.25 2.25 0 00-2.25-2.25h-.75m0-3l-3-3m0 0l-3 3m3-3v11.25m6-2.25h.75a2.25 2.25 0 012.25 2.25v7.5a2.25 2.25 0 01-2.25 2.25h-7.5a2.25 2.25 0 01-2.25-2.25v-7.5a2.25 2.25 0 012.25-2.25h.75" /></svg>
+        <span>Share</span>
+      </button>
+      <button class="nav-item" data-view="myCardView">
+        <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" /></svg>
+        <span>My Card</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Detail Modal -->
+  <div class="modal-base" id="detailModal" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-header">
+        <div class="modal-header-row">
+          <h1 class="contact-name" id="detailName"></h1>
+          <div class="detail-header-actions">
+            <button class="detail-share-btn" id="shareContactBtn" aria-label="Share contact">
+              <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0 0a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0-12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z" /></svg>
+            </button>
+            <button class="modal-close" id="detailClose" aria-label="Close">
+              <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+          </div>
+        </div>
+        <p class="contact-title" id="detailTitle"></p>
+      </div>
+      <div class="modal-body">
+        <div class="detail-section">
+          <div class="detail-section-title">
+            <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" /></svg>
+            Contact Info
+          </div>
+          <div id="detailContactInfo"></div>
+        </div>
+        <div class="detail-section">
+          <div class="detail-section-title">
+            <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" /></svg>
+            Where You Met
+          </div>
+          <div id="detailMet"></div>
+          <div class="tags" id="detailTags" style="margin-top: 10px;"></div>
+        </div>
+        <div class="detail-section">
+          <div class="detail-section-title">
+            <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" /></svg>
+            Private Notes
+          </div>
+          <div class="voice-recorder">
+            <button class="record-btn" id="recordBtn" aria-label="Record voice note">
+              <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" /></svg>
+            </button>
+            <span class="record-status" id="recordStatus">Tap to record</span>
+            <span class="record-timer" id="recordTimer"></span>
+          </div>
+          <div class="transcription-preview" id="transcriptionPreview"></div>
+          <textarea class="notes-textarea" id="notesTextarea" placeholder="Add private notes..."></textarea>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-danger flex-1" id="deleteContactBtn">Delete</button>
+        <button class="btn btn-primary flex-1" id="saveNotesBtn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Share Contact Modal -->
+  <div class="modal-base center" id="shareContactModal" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-header">
+        <div class="modal-header-row">
+          <h2 class="modal-title">Share Contact</h2>
+          <button class="modal-close" id="closeShareContact" aria-label="Close">
+            <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="share-contact-preview">
+          <h3 class="contact-name" id="sharePreviewName"></h3>
+          <p class="contact-title" id="sharePreviewTitle"></p>
+          <div class="preview-details" id="sharePreviewDetails"></div>
+        </div>
+        <div class="share-options">
+          <button class="share-option-btn" id="copyContactText">
+            <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" /></svg>
+            <div class="option-text"><div class="option-title">Copy as Text</div><div class="option-desc">Paste anywhere</div></div>
+          </button>
+          <button class="share-option-btn" id="shareViaEmail">
+            <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" /></svg>
+            <div class="option-text"><div class="option-title">Email</div><div class="option-desc">Send via email</div></div>
+          </button>
+          <button class="share-option-btn" id="shareViaSMS">
+            <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a5.969 5.969 0 01-.474-.065 4.48 4.48 0 00.978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z" /></svg>
+            <div class="option-text"><div class="option-title">Message</div><div class="option-desc">Send via iMessage/SMS</div></div>
+          </button>
+          <button class="share-option-btn" id="nativeShare">
+            <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0 0a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0-12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z" /></svg>
+            <div class="option-text"><div class="option-title">More Options</div><div class="option-desc">AirDrop, WhatsApp, etc.</div></div>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Contact Modal -->
+  <div class="modal-base" id="addModal" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-header">
+        <div class="modal-header-row">
+          <h2 class="modal-title">New Contact</h2>
+          <button class="modal-close" id="closeAddModal" aria-label="Close">
+            <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="form-section">
+          <label class="form-label">Name *</label>
+          <input type="text" class="form-input" id="newName" placeholder="Their name" autocomplete="off">
+        </div>
+        <div class="form-section">
+          <label class="form-label">Title & Company</label>
+          <input type="text" class="form-input" id="newTitle" placeholder="Designer at Company">
+        </div>
+        <div class="form-section">
+          <label class="form-label">Email</label>
+          <input type="email" class="form-input" id="newEmail" placeholder="email@example.com" autocomplete="off">
+        </div>
+        <div class="form-section">
+          <label class="form-label">Phone</label>
+          <input type="tel" class="form-input" id="newPhone" placeholder="+1 (555) 000-0000">
+        </div>
+        <div class="form-section">
+          <label class="form-label">Where did you meet?</label>
+          <input type="text" class="form-input" id="newEvent" placeholder="Conference, coffee shop...">
+        </div>
+        <div class="form-section">
+          <label class="form-label">Tags</label>
+          <input type="text" class="form-input" id="newTags" placeholder="Design, Investor, Follow up">
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary flex-1" id="cancelAdd">Cancel</button>
+        <button class="btn btn-primary flex-1" id="saveContact">Add Contact</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Contact Modal -->
+  <div class="modal-base" id="editModal" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-header">
+        <div class="modal-header-row">
+          <h2 class="modal-title">Edit Contact</h2>
+          <button class="modal-close" id="closeEditModal" aria-label="Close">
+            <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="form-section">
+          <label class="form-label">Name *</label>
+          <input type="text" class="form-input" id="editName" autocomplete="off">
+        </div>
+        <div class="form-section">
+          <label class="form-label">Title</label>
+          <input type="text" class="form-input" id="editTitle">
+        </div>
+        <div class="form-section">
+          <label class="form-label">Company</label>
+          <input type="text" class="form-input" id="editCompany">
+        </div>
+        <div class="form-section">
+          <label class="form-label">Email</label>
+          <input type="email" class="form-input" id="editEmail" autocomplete="off">
+        </div>
+        <div class="form-section">
+          <label class="form-label">Phone</label>
+          <input type="tel" class="form-input" id="editPhone">
+        </div>
+        <div class="form-section">
+          <label class="form-label">LinkedIn</label>
+          <input type="text" class="form-input" id="editLinkedIn">
+        </div>
+        <div class="form-section">
+          <label class="form-label">Where you met</label>
+          <input type="text" class="form-input" id="editEvent">
+        </div>
+        <div class="form-section">
+          <label class="form-label">Tags (comma separated)</label>
+          <input type="text" class="form-input" id="editTags">
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary flex-1" id="cancelEdit">Cancel</button>
+        <button class="btn btn-primary flex-1" id="saveEdit">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ===== Storage =====
+    const Storage = {
+      get(key, fallback = null) {
+        try {
+          const item = localStorage.getItem(key);
+          return item ? JSON.parse(item) : fallback;
+        } catch { return fallback; }
+      },
+      set(key, value) {
+        try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+      }
+    };
+
+    // ===== State =====
+    const defaultContacts = [
+      { id: 1, name: "Margot Everett", title: "Design Director", company: "Stripe", email: "margot@stripe.com", linkedin: "linkedin.com/in/margoteverett", event: "Config 2024", date: "Jun 12, 2024", tags: ["Design", "Fintech"], notes: "Great conversation about design systems. Follow up about portfolio review." },
+      { id: 2, name: "James Chen", title: "Founding Engineer", company: "Vercel", email: "james@vercel.com", phone: "+1 (415) 555-0132", event: "React Summit", date: "May 3, 2024", tags: ["Engineering", "React"], notes: "" },
+      { id: 3, name: "Amara Okonkwo", title: "Partner", company: "Sequoia Capital", email: "amara@sequoiacap.com", linkedin: "linkedin.com/in/amaraokonkwo", event: "YC Demo Day", date: "Mar 21, 2024", tags: ["VC", "Investor"], notes: "Interested in AI/design tools." }
+    ];
+
+    const defaultMyCard = { name: '', title: '', email: '', phone: '', linkedin: '', website: '' };
+
+    let contacts = Storage.get('tapcard_contacts', defaultContacts);
+    let myCard = Storage.get('tapcard_mycard', defaultMyCard);
+    let currentIndex = 0;
+    let filteredContacts = [...contacts];
+    let currentDetailId = null;
+    let currentShareContact = null;
+    let isRecording = false, recognition = null, recordingTimer = null, recordingSeconds = 0;
+
+    // ===== DOM =====
+    const $ = id => document.getElementById(id);
+    const rolodex = $('rolodex'), navDots = $('navDots'), searchInput = $('searchInput');
+    const toast = $('toast'), splash = $('splash'), offlineIndicator = $('offlineIndicator');
+
+    // ===== Init =====
+    function init() {
+      loadMyCard();
+      renderCards();
+      setupEventListeners();
+      setupTouchGestures();
+      setupOfflineDetection();
+      setTimeout(() => splash.classList.add('hidden'), 600);
+      if (!navigator.share) $('nativeShare').style.display = 'none';
+    }
+
+    function saveContacts() { Storage.set('tapcard_contacts', contacts); }
+    function saveMyCard() { Storage.set('tapcard_mycard', myCard); }
+
+    function loadMyCard() {
+      $('inputName').value = myCard.name || '';
+      $('inputTitle').value = myCard.title || '';
+      $('inputEmail').value = myCard.email || '';
+      $('inputPhone').value = myCard.phone || '';
+      $('inputLinkedIn').value = myCard.linkedin || '';
+      $('inputWebsite').value = myCard.website || '';
+      updateShareView();
+    }
+
+    // ===== Toast =====
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('active');
+      setTimeout(() => toast.classList.remove('active'), 2000);
+    }
+
+    // ===== Views =====
+    function switchView(viewId) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('.nav-item, .desktop-nav-item').forEach(n => n.classList.remove('active'));
+      $(viewId).classList.add('active');
+      document.querySelectorAll(`[data-view="${viewId}"]`).forEach(n => n.classList.add('active'));
+      if (viewId === 'shareView') updateShareView();
+    }
+
+    function updateShareView() {
+      $('shareName').textContent = myCard.name || 'Your Name';
+      $('shareTitle').textContent = myCard.title || 'Add your title';
+    }
+
+    // ===== Cards =====
+    function createCard(contact) {
+      const details = [];
+      if (contact.email) details.push(`<div class="detail-row" data-copy="${contact.email}"><svg fill="none" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" /></svg><span>${contact.email}</span></div>`);
+      if (contact.phone) details.push(`<div class="detail-row" data-copy="${contact.phone}"><svg fill="none" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z" /></svg><span>${contact.phone}</span></div>`);
+      if (contact.linkedin) details.push(`<div class="detail-row" data-copy="${contact.linkedin}"><svg fill="none" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" /></svg><span>${contact.linkedin}</span></div>`);
+      
+      const tags = (contact.tags || []).map(t => `<span class="tag" data-tag="${t}">${t}</span>`).join('');
+      const hasNotes = contact.notes?.trim();
+      const notesIndicator = hasNotes ? '<div class="has-notes-indicator"><svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" /></svg>Notes</div>' : '';
+      
+      return `
+        <div class="card-header">
+          <h1 class="contact-name">${contact.name}</h1>
+          <p class="contact-title">${contact.title}${contact.company ? ' at ' + contact.company : ''}</p>
+        </div>
+        <div class="card-details">${details.join('')}</div>
+        <div class="card-context">
+          <div class="context-label">Met at</div>
+          <div class="context-event">${contact.event || 'Unknown'} · ${contact.date || ''}</div>
+          <div class="tags">${tags}</div>
+          ${notesIndicator}
+        </div>
+        <div class="card-expand-hint"><svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15" /></svg>Details</div>
+      `;
+    }
+
+    function renderCards() {
+      rolodex.innerHTML = '';
+      navDots.innerHTML = '';
+      $('navControls').style.display = filteredContacts.length ? 'flex' : 'none';
+      $('contactCounter').textContent = filteredContacts.length ? `${currentIndex + 1} of ${filteredContacts.length}` : '';
+
+      if (filteredContacts.length === 0) {
+        const isEmpty = contacts.length === 0;
+        rolodex.innerHTML = isEmpty ? `
+          <div class="onboarding">
+            <div class="onboarding-icon"><svg fill="none" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM3 19.235v-.11a6.375 6.375 0 0112.75 0v.109A12.318 12.318 0 019.374 21c-2.331 0-4.512-.645-6.374-1.766z" /></svg></div>
+            <h2>Your Rolodex is Empty</h2>
+            <p>Add people you meet at events, conferences, or anywhere. Remember who they are and why you connected.</p>
+            <button class="btn btn-primary" onclick="openAddModal()">Add Your First Contact</button>
+          </div>
+        ` : `
+          <div class="empty-state">
+            <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
+            <h3>No Results</h3>
+            <p>Try a different search term</p>
+          </div>
+        `;
+        return;
+      }
+
+      filteredContacts.forEach((contact, i) => {
+        const card = document.createElement('div');
+        card.className = 'contact-card';
+        card.dataset.id = contact.id;
+        card.innerHTML = createCard(contact);
+        rolodex.appendChild(card);
+
+        if (filteredContacts.length <= 10) {
+          const dot = document.createElement('div');
+          dot.className = 'nav-dot';
+          dot.addEventListener('click', () => goToCard(i));
+          navDots.appendChild(dot);
+        }
+      });
+      updatePositions();
+    }
+
+    function updatePositions() {
+      const cards = rolodex.querySelectorAll('.contact-card');
+      cards.forEach((card, i) => {
+        card.classList.remove('active', 'prev', 'next', 'next-next', 'hidden-above', 'hidden-below');
+        const diff = i - currentIndex;
+        if (diff === 0) card.classList.add('active');
+        else if (diff === -1) card.classList.add('prev');
+        else if (diff === 1) card.classList.add('next');
+        else if (diff === 2) card.classList.add('next-next');
+        else if (diff < -1) card.classList.add('hidden-above');
+        else card.classList.add('hidden-below');
+      });
+
+      navDots.querySelectorAll('.nav-dot').forEach((dot, i) => dot.classList.toggle('active', i === currentIndex));
+      $('prevBtn').disabled = currentIndex === 0;
+      $('nextBtn').disabled = currentIndex >= filteredContacts.length - 1;
+      $('contactCounter').textContent = filteredContacts.length ? `${currentIndex + 1} of ${filteredContacts.length}` : '';
+    }
+
+    function goToCard(index) {
+      if (index >= 0 && index < filteredContacts.length) {
+        currentIndex = index;
+        updatePositions();
+      }
+    }
+
+    // ===== Touch Gestures =====
+    function setupTouchGestures() {
+      let startY = 0, startX = 0, isDragging = false, activeCard = null;
+
+      rolodex.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        activeCard = rolodex.querySelector('.contact-card.active');
+        if (!activeCard) return;
+        startY = e.touches[0].clientY;
+        startX = e.touches[0].clientX;
+        isDragging = true;
+      }, { passive: true });
+
+      rolodex.addEventListener('touchmove', (e) => {
+        if (!isDragging || !activeCard) return;
+        const deltaY = e.touches[0].clientY - startY;
+        const deltaX = Math.abs(e.touches[0].clientX - startX);
+        if (deltaX > Math.abs(deltaY)) { isDragging = false; return; }
+        activeCard.classList.add('dragging');
+        activeCard.style.transform = `translateY(${deltaY * 0.5}px) scale(1)`;
+      }, { passive: true });
+
+      rolodex.addEventListener('touchend', (e) => {
+        if (!isDragging || !activeCard) return;
+        const deltaY = e.changedTouches[0].clientY - startY;
+        activeCard.classList.remove('dragging');
+        activeCard.style.transform = '';
+        
+        if (Math.abs(deltaY) > 50) {
+          goToCard(currentIndex + (deltaY < 0 ? 1 : -1));
+        }
+        isDragging = false;
+        activeCard = null;
+      }, { passive: true });
+    }
+
+    // ===== Modals =====
+    function openModal(id) { $(id).classList.add('active'); }
+    function closeModal(id) { $(id).classList.remove('active'); }
+
+    function openAddModal() { openModal('addModal'); $('newName').focus(); }
+    
+    function openContactDetail(id) {
+      const contact = contacts.find(c => c.id === id);
+      if (!contact) return;
+      currentDetailId = id;
+      $('detailName').textContent = contact.name;
+      $('detailTitle').textContent = `${contact.title}${contact.company ? ' at ' + contact.company : ''}`;
+      
+      const infoHtml = [];
+      if (contact.email) infoHtml.push(`<div class="detail-row" data-copy="${contact.email}"><svg fill="none" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" /></svg><span>${contact.email}</span></div>`);
+      if (contact.phone) infoHtml.push(`<div class="detail-row" data-copy="${contact.phone}"><svg fill="none" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z" /></svg><span>${contact.phone}</span></div>`);
+      if (contact.linkedin) infoHtml.push(`<div class="detail-row" data-copy="${contact.linkedin}"><svg fill="none" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" /></svg><span>${contact.linkedin}</span></div>`);
+      $('detailContactInfo').innerHTML = infoHtml.join('') || '<p style="color:var(--text-tertiary);font-size:13px;">No contact info</p>';
+      
+      $('detailMet').innerHTML = `<span style="font-size:14px;color:var(--text-secondary);">${contact.event || 'Unknown'} · ${contact.date || ''}</span>`;
+      $('detailTags').innerHTML = (contact.tags || []).map(t => `<span class="tag">${t}</span>`).join('');
+      $('notesTextarea').value = contact.notes || '';
+      $('transcriptionPreview').classList.remove('active');
+      
+      openModal('detailModal');
+    }
+
+    function openShareContactModal() {
+      const contact = contacts.find(c => c.id === currentDetailId);
+      if (!contact) return;
+      currentShareContact = contact;
+      $('sharePreviewName').textContent = contact.name;
+      $('sharePreviewTitle').textContent = `${contact.title}${contact.company ? ' at ' + contact.company : ''}`;
+      let details = [];
+      if (contact.email) details.push(contact.email);
+      if (contact.phone) details.push(contact.phone);
+      if (contact.linkedin) details.push(contact.linkedin);
+      $('sharePreviewDetails').innerHTML = details.join('<br>') || 'No contact info';
+      openModal('shareContactModal');
+    }
+
+    function openEditModal() {
+      const contact = contacts.find(c => c.id === currentDetailId);
+      if (!contact) return;
+      $('editName').value = contact.name || '';
+      $('editTitle').value = contact.title || '';
+      $('editCompany').value = contact.company || '';
+      $('editEmail').value = contact.email || '';
+      $('editPhone').value = contact.phone || '';
+      $('editLinkedIn').value = contact.linkedin || '';
+      $('editEvent').value = contact.event || '';
+      $('editTags').value = (contact.tags || []).join(', ');
+      closeModal('detailModal');
+      openModal('editModal');
+    }
+
+    function getContactText(contact) {
+      let text = `${contact.name}\n${contact.title}${contact.company ? ' at ' + contact.company : ''}\n\n`;
+      if (contact.email) text += `Email: ${contact.email}\n`;
+      if (contact.phone) text += `Phone: ${contact.phone}\n`;
+      if (contact.linkedin) text += `LinkedIn: ${contact.linkedin}\n`;
+      return text.trim();
+    }
+
+    // ===== Voice Recording =====
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    function startRecording() {
+      if (!SpeechRecognition) { showToast('Speech recognition not supported'); return; }
+      recognition = new SpeechRecognition();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.lang = 'en-US';
+      isRecording = true;
+      recordingSeconds = 0;
+      $('recordBtn').classList.add('recording');
+      $('recordStatus').textContent = 'Listening...';
+      $('recordStatus').classList.add('recording');
+      $('transcriptionPreview').classList.add('active');
+      $('transcriptionPreview').textContent = 'Speak now...';
+      
+      recordingTimer = setInterval(() => {
+        recordingSeconds++;
+        $('recordTimer').textContent = `${Math.floor(recordingSeconds / 60)}:${(recordingSeconds % 60).toString().padStart(2, '0')}`;
+      }, 1000);
+
+      let finalTranscript = '';
+      recognition.onresult = (e) => {
+        let interim = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          if (e.results[i].isFinal) finalTranscript += e.results[i][0].transcript + ' ';
+          else interim += e.results[i][0].transcript;
+        }
+        $('transcriptionPreview').textContent = finalTranscript + interim || 'Speak now...';
+      };
+      recognition.onerror = (e) => { if (e.error === 'not-allowed') showToast('Microphone access denied'); stopRecording(); };
+      recognition.onend = () => {
+        if (isRecording) {
+          const text = $('transcriptionPreview').textContent;
+          if (text && text !== 'Speak now...') {
+            $('notesTextarea').value = ($('notesTextarea').value + '\n\n' + text).trim();
+          }
+          stopRecording();
+        }
+      };
+      recognition.start();
+    }
+
+    function stopRecording() {
+      isRecording = false;
+      if (recognition) { recognition.stop(); recognition = null; }
+      clearInterval(recordingTimer);
+      $('recordBtn').classList.remove('recording');
+      $('recordStatus').textContent = 'Tap to record';
+      $('recordStatus').classList.remove('recording');
+      $('recordTimer').textContent = '';
+      setTimeout(() => $('transcriptionPreview').classList.remove('active'), 300);
+    }
+
+    // ===== Offline Detection =====
+    function setupOfflineDetection() {
+      const updateStatus = () => offlineIndicator.classList.toggle('active', !navigator.onLine);
+      window.addEventListener('online', updateStatus);
+      window.addEventListener('offline', updateStatus);
+      updateStatus();
+    }
+
+    // ===== Event Listeners =====
+    function setupEventListeners() {
+      // Navigation
+      document.querySelectorAll('.nav-item, .desktop-nav-item').forEach(el => {
+        el.addEventListener('click', () => switchView(el.dataset.view));
+      });
+      $('logoBtn').addEventListener('click', () => switchView('rolodexView'));
+      $('prevBtn').addEventListener('click', () => goToCard(currentIndex - 1));
+      $('nextBtn').addEventListener('click', () => goToCard(currentIndex + 1));
+
+      // Search
+      searchInput.addEventListener('input', (e) => {
+        const q = e.target.value.toLowerCase();
+        filteredContacts = q ? contacts.filter(c =>
+          c.name?.toLowerCase().includes(q) ||
+          c.company?.toLowerCase().includes(q) ||
+          c.title?.toLowerCase().includes(q) ||
+          c.event?.toLowerCase().includes(q) ||
+          c.notes?.toLowerCase().includes(q) ||
+          c.tags?.some(t => t.toLowerCase().includes(q))
+        ) : [...contacts];
+        currentIndex = 0;
+        renderCards();
+      });
+
+      // Keyboard
+      document.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if (e.key === 'Escape') {
+          ['detailModal', 'shareContactModal', 'addModal', 'editModal'].forEach(id => closeModal(id));
+          return;
+        }
+        if ($('detailModal').classList.contains('active')) return;
+        if (e.key === 'ArrowDown' || e.key === 'j') { e.preventDefault(); goToCard(currentIndex + 1); }
+        if (e.key === 'ArrowUp' || e.key === 'k') { e.preventDefault(); goToCard(currentIndex - 1); }
+        if (e.key === 'Enter' && filteredContacts[currentIndex]) {
+          e.preventDefault();
+          openContactDetail(filteredContacts[currentIndex].id);
+        }
+      });
+
+      // Scroll navigation
+      let lastScroll = 0;
+      window.addEventListener('wheel', (e) => {
+        if (!$('rolodexView').classList.contains('active')) return;
+        if ($('detailModal').classList.contains('active')) return;
+        const now = Date.now();
+        if (now - lastScroll < 200) return;
+        if (Math.abs(e.deltaY) > 30) {
+          lastScroll = now;
+          goToCard(currentIndex + (e.deltaY > 0 ? 1 : -1));
+        }
+      }, { passive: true });
+
+      // Card clicks
+      document.addEventListener('click', (e) => {
+        const row = e.target.closest('.detail-row[data-copy]');
+        if (row) {
+          e.stopPropagation();
+          navigator.clipboard.writeText(row.dataset.copy);
+          showToast('Copied!');
+          return;
+        }
+        const tag = e.target.closest('.tag[data-tag]');
+        if (tag && !$('detailModal').classList.contains('active')) {
+          searchInput.value = tag.dataset.tag;
+          searchInput.dispatchEvent(new Event('input'));
+          return;
+        }
+        const card = e.target.closest('.contact-card.active');
+        if (card && !e.target.closest('.detail-row') && !e.target.closest('.tag')) {
+          openContactDetail(parseInt(card.dataset.id));
+        }
+      });
+
+      // Toggles
+      document.querySelectorAll('.toggle').forEach(el => {
+        el.addEventListener('click', () => el.classList.toggle('active'));
+      });
+
+      // Add Modal
+      $('addBtn').addEventListener('click', openAddModal);
+      $('closeAddModal').addEventListener('click', () => closeModal('addModal'));
+      $('cancelAdd').addEventListener('click', () => closeModal('addModal'));
+      $('addModal').addEventListener('click', (e) => { if (e.target.id === 'addModal') closeModal('addModal'); });
+      
+      $('saveContact').addEventListener('click', () => {
+        const name = $('newName').value.trim();
+        if (!name) { showToast('Name is required'); return; }
+        const titleParts = $('newTitle').value.split(' at ');
+        contacts.unshift({
+          id: Date.now(),
+          name,
+          title: titleParts[0] || '',
+          company: titleParts[1] || '',
+          email: $('newEmail').value.trim(),
+          phone: $('newPhone').value.trim(),
+          event: $('newEvent').value.trim() || 'Added manually',
+          date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+          tags: $('newTags').value.split(',').map(t => t.trim()).filter(Boolean),
+          notes: ''
+        });
+        saveContacts();
+        filteredContacts = [...contacts];
+        currentIndex = 0;
+        renderCards();
+        ['newName', 'newTitle', 'newEmail', 'newPhone', 'newEvent', 'newTags'].forEach(id => $(id).value = '');
+        closeModal('addModal');
+        showToast('Contact added!');
+      });
+
+      // Detail Modal
+      $('detailClose').addEventListener('click', () => { stopRecording(); closeModal('detailModal'); });
+      $('detailModal').addEventListener('click', (e) => { if (e.target.id === 'detailModal') { stopRecording(); closeModal('detailModal'); } });
+      $('shareContactBtn').addEventListener('click', openShareContactModal);
+      $('recordBtn').addEventListener('click', () => isRecording ? stopRecording() : startRecording());
+      
+      $('saveNotesBtn').addEventListener('click', () => {
+        const contact = contacts.find(c => c.id === currentDetailId);
+        if (contact) {
+          contact.notes = $('notesTextarea').value;
+          saveContacts();
+          renderCards();
+          showToast('Saved!');
+          closeModal('detailModal');
+        }
+      });
+
+      $('deleteContactBtn').addEventListener('click', () => {
+        if (!confirm('Delete this contact?')) return;
+        contacts = contacts.filter(c => c.id !== currentDetailId);
+        filteredContacts = filteredContacts.filter(c => c.id !== currentDetailId);
+        currentIndex = Math.min(currentIndex, Math.max(0, filteredContacts.length - 1));
+        saveContacts();
+        renderCards();
+        closeModal('detailModal');
+        showToast('Deleted');
+      });
+
+      // Edit Modal
+      $('closeEditModal').addEventListener('click', () => closeModal('editModal'));
+      $('cancelEdit').addEventListener('click', () => closeModal('editModal'));
+      $('editModal').addEventListener('click', (e) => { if (e.target.id === 'editModal') closeModal('editModal'); });
+      
+      $('saveEdit').addEventListener('click', () => {
+        const contact = contacts.find(c => c.id === currentDetailId);
+        if (!contact) return;
+        const name = $('editName').value.trim();
+        if (!name) { showToast('Name is required'); return; }
+        contact.name = name;
+        contact.title = $('editTitle').value.trim();
+        contact.company = $('editCompany').value.trim();
+        contact.email = $('editEmail').value.trim();
+        contact.phone = $('editPhone').value.trim();
+        contact.linkedin = $('editLinkedIn').value.trim();
+        contact.event = $('editEvent').value.trim();
+        contact.tags = $('editTags').value.split(',').map(t => t.trim()).filter(Boolean);
+        saveContacts();
+        filteredContacts = searchInput.value ? filteredContacts : [...contacts];
+        renderCards();
+        closeModal('editModal');
+        showToast('Updated!');
+      });
+
+      // Share Contact Modal
+      $('closeShareContact').addEventListener('click', () => closeModal('shareContactModal'));
+      $('shareContactModal').addEventListener('click', (e) => { if (e.target.id === 'shareContactModal') closeModal('shareContactModal'); });
+      
+      $('copyContactText').addEventListener('click', () => {
+        if (currentShareContact) {
+          navigator.clipboard.writeText(getContactText(currentShareContact));
+          showToast('Copied!');
+          closeModal('shareContactModal');
+        }
+      });
+
+      $('shareViaEmail').addEventListener('click', () => {
+        if (currentShareContact) {
+          window.open(`mailto:?subject=${encodeURIComponent('Contact: ' + currentShareContact.name)}&body=${encodeURIComponent(getContactText(currentShareContact))}`);
+          closeModal('shareContactModal');
+        }
+      });
+
+      $('shareViaSMS').addEventListener('click', () => {
+        if (currentShareContact) {
+          window.open(`sms:?body=${encodeURIComponent(getContactText(currentShareContact))}`);
+          closeModal('shareContactModal');
+        }
+      });
+
+      $('nativeShare').addEventListener('click', async () => {
+        if (currentShareContact && navigator.share) {
+          try {
+            await navigator.share({ title: currentShareContact.name, text: getContactText(currentShareContact) });
+            closeModal('shareContactModal');
+          } catch (err) { if (err.name !== 'AbortError') showToast('Could not share'); }
+        }
+      });
+
+      // My Card
+      $('saveCardBtn').addEventListener('click', () => {
+        myCard = {
+          name: $('inputName').value.trim(),
+          title: $('inputTitle').value.trim(),
+          email: $('inputEmail').value.trim(),
+          phone: $('inputPhone').value.trim(),
+          linkedin: $('inputLinkedIn').value.trim(),
+          website: $('inputWebsite').value.trim()
+        };
+        saveMyCard();
+        updateShareView();
+        showToast('Card saved!');
+      });
+
+      $('inputName').addEventListener('input', updateShareView);
+      $('inputTitle').addEventListener('input', updateShareView);
+
+      // Share buttons
+      $('tapShareBtn').addEventListener('click', () => showToast('NFC coming soon'));
+      $('copyLinkBtn').addEventListener('click', () => {
+        navigator.clipboard.writeText(`https://tapcard.app/u/${encodeURIComponent(myCard.name || 'me')}`);
+        showToast('Link copied!');
+      });
+    }
+
+    // ===== Service Worker =====
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('data:text/javascript;base64,' + btoa(`
+        const CACHE = 'tapcard-v1';
+        self.addEventListener('install', e => self.skipWaiting());
+        self.addEventListener('activate', e => e.waitUntil(clients.claim()));
+        self.addEventListener('fetch', e => {
+          if (e.request.method !== 'GET') return;
+          e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+        });
+      `)).catch(() => {});
+    }
+
+    // ===== Start =====
+    init();
+  </script>
+</body>
+</html>
