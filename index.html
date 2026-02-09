@@ -128,7 +128,7 @@
     .icon-btn svg { width: 18px; height: 18px; stroke: var(--text-secondary); }
     
     /* Views */
-    .view { display: none; flex: 1; }
+    .view { display: none; flex: 1; content-visibility: auto; contain-intrinsic-size: 900px; }
     .view.active { display: flex; }
     
     /* Rolodex View */
@@ -613,6 +613,49 @@
     }
     .offline-indicator.active { opacity: 1; transform: translateX(-50%) translateY(0); }
     .offline-indicator svg { width: 14px; height: 14px; }
+
+    .import-banner {
+      position: fixed;
+      top: calc(var(--safe-top) + 60px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(92vw, 420px);
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 12px 30px var(--shadow);
+      padding: 12px;
+      z-index: 180;
+      display: none;
+      animation: fadeScale 0.2s ease;
+    }
+    .import-banner.active { display: block; }
+    .import-banner-title { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .import-banner-desc { font-size: 12px; color: var(--text-secondary); line-height: 1.4; margin-bottom: 10px; }
+    .import-banner-actions { display: flex; gap: 8px; }
+    .import-banner-actions .btn { padding: 10px 12px; font-size: 12px; }
+
+    .data-actions { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      border: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
     
     @media (min-width: 768px) {
       header { padding: 16px 40px; }
@@ -641,6 +684,15 @@
   <div class="offline-indicator" id="offlineIndicator">
     <svg fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg>
     Offline Mode
+  </div>
+
+  <div class="import-banner" id="importBanner" role="status" aria-live="polite">
+    <div class="import-banner-title">TapCard received</div>
+    <div class="import-banner-desc" id="importBannerText">Save this shared contact to your local rolodex.</div>
+    <div class="import-banner-actions">
+      <button class="btn btn-primary flex-1" id="saveIncomingBtn">Save Contact</button>
+      <button class="btn btn-secondary flex-1" id="dismissIncomingBtn">Dismiss</button>
+    </div>
   </div>
 
   <div class="app">
@@ -733,6 +785,11 @@
         <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>
         Save My Card
       </button>
+      <div class="data-actions">
+        <button class="btn btn-secondary" id="exportContactsBtn">Export Contacts</button>
+        <button class="btn btn-secondary" id="importContactsBtn">Import Contacts</button>
+      </div>
+      <input type="file" id="importContactsInput" accept="application/json" class="sr-only">
     </div>
 
     <nav class="bottom-nav">
@@ -955,12 +1012,71 @@
         try {
           const item = localStorage.getItem(key);
           return item ? JSON.parse(item) : fallback;
-        } catch { return fallback; }
+        } catch {
+          return fallback;
+        }
       },
       set(key, value) {
-        try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch {}
+      },
+      remove(key) {
+        try {
+          localStorage.removeItem(key);
+        } catch {}
       }
     };
+
+    const DB_NAME = 'tapcard_db';
+    const DB_VERSION = 1;
+    const STORE = 'app';
+    const DB_KEYS = {
+      contacts: 'contacts',
+      myCard: 'myCard',
+      sharePrefs: 'sharePrefs'
+    };
+    let dbPromise = null;
+
+    function openDatabase() {
+      if (dbPromise) return dbPromise;
+      dbPromise = new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      return dbPromise;
+    }
+
+    async function dbGet(key, fallback) {
+      try {
+        const db = await openDatabase();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE, 'readonly');
+          const req = tx.objectStore(STORE).get(key);
+          req.onsuccess = () => resolve(req.result ?? fallback);
+          req.onerror = () => reject(req.error);
+        });
+      } catch {
+        return fallback;
+      }
+    }
+
+    async function dbSet(key, value) {
+      try {
+        const db = await openDatabase();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE, 'readwrite');
+          tx.objectStore(STORE).put(value, key);
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch {}
+    }
 
     // ===== State =====
     const defaultContacts = [
@@ -970,14 +1086,19 @@
     ];
 
     const defaultMyCard = { name: '', title: '', email: '', phone: '', linkedin: '', website: '' };
+    const defaultSharePrefs = { email: true, phone: false, linkedin: true, website: true };
 
-    let contacts = Storage.get('tapcard_contacts', defaultContacts);
-    let myCard = Storage.get('tapcard_mycard', defaultMyCard);
+    let contacts = [...defaultContacts];
+    let myCard = { ...defaultMyCard };
+    let sharePrefs = { ...defaultSharePrefs };
     let currentIndex = 0;
     let filteredContacts = [...contacts];
     let currentDetailId = null;
     let currentShareContact = null;
+    let incomingTapCard = null;
     let isRecording = false, recognition = null, recordingTimer = null, recordingSeconds = 0;
+    let searchDebounceTimer = null;
+    let lastFocusedElement = null;
 
     // ===== DOM =====
     const $ = id => document.getElementById(id);
@@ -985,18 +1106,53 @@
     const toast = $('toast'), splash = $('splash'), offlineIndicator = $('offlineIndicator');
 
     // ===== Init =====
-    function init() {
+    async function init() {
+      await hydrateState();
       loadMyCard();
       renderCards();
       setupEventListeners();
       setupTouchGestures();
       setupOfflineDetection();
+      checkIncomingSharePayload();
       setTimeout(() => splash.classList.add('hidden'), 600);
       if (!navigator.share) $('nativeShare').style.display = 'none';
     }
 
-    function saveContacts() { Storage.set('tapcard_contacts', contacts); }
-    function saveMyCard() { Storage.set('tapcard_mycard', myCard); }
+    async function hydrateState() {
+      const legacyContacts = Storage.get('tapcard_contacts', defaultContacts);
+      const legacyMyCard = Storage.get('tapcard_mycard', defaultMyCard);
+      const legacyPrefs = Storage.get('tapcard_shareprefs', defaultSharePrefs);
+
+      const dbContacts = await dbGet(DB_KEYS.contacts, null);
+      const dbMyCard = await dbGet(DB_KEYS.myCard, null);
+      const dbSharePrefs = await dbGet(DB_KEYS.sharePrefs, null);
+
+      contacts = Array.isArray(dbContacts) && dbContacts.length ? dbContacts : legacyContacts;
+      myCard = dbMyCard && typeof dbMyCard === 'object' ? { ...defaultMyCard, ...dbMyCard } : legacyMyCard;
+      sharePrefs = dbSharePrefs && typeof dbSharePrefs === 'object' ? { ...defaultSharePrefs, ...dbSharePrefs } : legacyPrefs;
+      filteredContacts = [...contacts];
+
+      await Promise.all([
+        dbSet(DB_KEYS.contacts, contacts),
+        dbSet(DB_KEYS.myCard, myCard),
+        dbSet(DB_KEYS.sharePrefs, sharePrefs)
+      ]);
+    }
+
+    function saveContacts() {
+      Storage.set('tapcard_contacts', contacts);
+      dbSet(DB_KEYS.contacts, contacts);
+    }
+
+    function saveMyCard() {
+      Storage.set('tapcard_mycard', myCard);
+      dbSet(DB_KEYS.myCard, myCard);
+    }
+
+    function saveSharePrefs() {
+      Storage.set('tapcard_shareprefs', sharePrefs);
+      dbSet(DB_KEYS.sharePrefs, sharePrefs);
+    }
 
     function loadMyCard() {
       $('inputName').value = myCard.name || '';
@@ -1005,6 +1161,7 @@
       $('inputPhone').value = myCard.phone || '';
       $('inputLinkedIn').value = myCard.linkedin || '';
       $('inputWebsite').value = myCard.website || '';
+      applySharePrefsToUI();
       updateShareView();
     }
 
@@ -1027,6 +1184,108 @@
     function updateShareView() {
       $('shareName').textContent = myCard.name || 'Your Name';
       $('shareTitle').textContent = myCard.title || 'Add your title';
+    }
+
+    function applySharePrefsToUI() {
+      document.querySelectorAll('.toggle').forEach((el) => {
+        const enabled = Boolean(sharePrefs[el.dataset.field]);
+        el.classList.toggle('active', enabled);
+        el.setAttribute('role', 'switch');
+        el.setAttribute('aria-checked', String(enabled));
+      });
+    }
+
+    function debounce(fn, wait = 120) {
+      return (...args) => {
+        clearTimeout(searchDebounceTimer);
+        searchDebounceTimer = setTimeout(() => fn(...args), wait);
+      };
+    }
+
+    function decodeBase64Url(value) {
+      const base = value.replace(/-/g, '+').replace(/_/g, '/');
+      const padded = base.padEnd(Math.ceil(base.length / 4) * 4, '=');
+      return decodeURIComponent(escape(atob(padded)));
+    }
+
+    function checkIncomingSharePayload() {
+      const hash = window.location.hash;
+      if (!hash.startsWith('#tapcard=')) return;
+      try {
+        const encoded = hash.slice('#tapcard='.length);
+        const parsed = JSON.parse(decodeBase64Url(encoded));
+        if (!parsed?.name) return;
+        incomingTapCard = {
+          id: Date.now(),
+          name: parsed.name,
+          title: parsed.title || '',
+          company: '',
+          email: parsed.email || '',
+          phone: parsed.phone || '',
+          linkedin: parsed.linkedin || '',
+          website: parsed.website || '',
+          event: 'TapCard shared',
+          date: new Date().toLocaleDateString('en-NZ', { month: 'short', day: 'numeric', year: 'numeric' }),
+          tags: ['TapCard'],
+          notes: ''
+        };
+        $('importBannerText').textContent = `${parsed.name} shared their details with you.`;
+        $('importBanner').classList.add('active');
+        history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+      } catch {}
+    }
+
+    function saveIncomingTapCard() {
+      if (!incomingTapCard) return;
+      contacts.unshift(incomingTapCard);
+      filteredContacts = [...contacts];
+      currentIndex = 0;
+      saveContacts();
+      renderCards();
+      incomingTapCard = null;
+      $('importBanner').classList.remove('active');
+      showToast('Saved to your rolodex');
+    }
+
+    function exportContacts() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        contacts,
+        myCard,
+        sharePrefs
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `tapcard-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+      showToast('Backup exported');
+    }
+
+    function mergeImportedContacts(list) {
+      const knownIds = new Set(contacts.map((c) => c.id));
+      let added = 0;
+      for (const raw of list) {
+        if (!raw?.name) continue;
+        const item = { ...raw };
+        if (!item.id || knownIds.has(item.id)) item.id = Date.now() + Math.floor(Math.random() * 100000);
+        knownIds.add(item.id);
+        contacts.unshift(item);
+        added++;
+      }
+      if (!added) {
+        showToast('No new contacts imported');
+        return;
+      }
+      filteredContacts = [...contacts];
+      currentIndex = 0;
+      saveContacts();
+      renderCards();
+      showToast(`Imported ${added} contact${added === 1 ? '' : 's'}`);
     }
 
     // ===== Cards =====
@@ -1161,8 +1420,21 @@
     }
 
     // ===== Modals =====
-    function openModal(id) { $(id).classList.add('active'); }
-    function closeModal(id) { $(id).classList.remove('active'); }
+    function openModal(id) {
+      const modal = $(id);
+      lastFocusedElement = document.activeElement;
+      modal.classList.add('active');
+      const focusable = modal.querySelector('button, [href], input, textarea, [tabindex]:not([tabindex="-1"])');
+      if (focusable) focusable.focus();
+    }
+
+    function closeModal(id) {
+      const modal = $(id);
+      modal.classList.remove('active');
+      if (lastFocusedElement && typeof lastFocusedElement.focus === 'function') {
+        lastFocusedElement.focus();
+      }
+    }
 
     function openAddModal() { openModal('addModal'); $('newName').focus(); }
     
@@ -1224,19 +1496,14 @@
       return text.trim();
     }
 
-    function getActiveShareFields() {
-      return [...document.querySelectorAll('.toggle.active')].map(el => el.dataset.field);
-    }
-
     function buildShareCardPayload() {
-      const visible = new Set(getActiveShareFields());
       return {
         name: myCard.name || '',
         title: myCard.title || '',
-        email: visible.has('email') ? (myCard.email || '') : '',
-        phone: visible.has('phone') ? (myCard.phone || '') : '',
-        linkedin: visible.has('linkedin') ? (myCard.linkedin || '') : '',
-        website: visible.has('website') ? (myCard.website || '') : ''
+        email: sharePrefs.email ? (myCard.email || '') : '',
+        phone: sharePrefs.phone ? (myCard.phone || '') : '',
+        linkedin: sharePrefs.linkedin ? (myCard.linkedin || '') : '',
+        website: sharePrefs.website ? (myCard.website || '') : ''
       };
     }
 
@@ -1345,8 +1612,8 @@
       $('nextBtn').addEventListener('click', () => goToCard(currentIndex + 1));
 
       // Search
-      searchInput.addEventListener('input', (e) => {
-        const q = e.target.value.toLowerCase();
+      const handleSearchInput = debounce((value) => {
+        const q = value.toLowerCase();
         filteredContacts = q ? contacts.filter(c =>
           c.name?.toLowerCase().includes(q) ||
           c.company?.toLowerCase().includes(q) ||
@@ -1357,12 +1624,30 @@
         ) : [...contacts];
         currentIndex = 0;
         renderCards();
-      });
+      }, 90);
+      searchInput.addEventListener('input', (e) => handleSearchInput(e.target.value));
 
       // Keyboard
       document.addEventListener('keydown', (e) => {
+        const activeModal = document.querySelector('.modal-base.active');
+        if (activeModal && e.key === 'Tab') {
+          const focusables = [...activeModal.querySelectorAll('button, [href], input, textarea, [tabindex]:not([tabindex="-1"])')]
+            .filter((el) => !el.hasAttribute('disabled'));
+          if (focusables.length) {
+            const first = focusables[0];
+            const last = focusables[focusables.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+              e.preventDefault();
+              last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+              e.preventDefault();
+              first.focus();
+            }
+          }
+        }
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
         if (e.key === 'Escape') {
+          stopRecording();
           ['detailModal', 'shareContactModal', 'addModal', 'editModal'].forEach(id => closeModal(id));
           return;
         }
@@ -1411,7 +1696,13 @@
 
       // Toggles
       document.querySelectorAll('.toggle').forEach(el => {
-        el.addEventListener('click', () => el.classList.toggle('active'));
+        el.addEventListener('click', () => {
+          const field = el.dataset.field;
+          sharePrefs[field] = !sharePrefs[field];
+          applySharePrefsToUI();
+          saveSharePrefs();
+          updateShareView();
+        });
       });
 
       // Add Modal
@@ -1551,6 +1842,45 @@
       $('inputName').addEventListener('input', updateShareView);
       $('inputTitle').addEventListener('input', updateShareView);
 
+      // Incoming shared TapCard payload
+      $('saveIncomingBtn').addEventListener('click', saveIncomingTapCard);
+      $('dismissIncomingBtn').addEventListener('click', () => {
+        incomingTapCard = null;
+        $('importBanner').classList.remove('active');
+      });
+
+      // Backup & restore
+      $('exportContactsBtn').addEventListener('click', exportContacts);
+      $('importContactsBtn').addEventListener('click', () => $('importContactsInput').click());
+      $('importContactsInput').addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const parsed = JSON.parse(text);
+          const importedContacts = Array.isArray(parsed) ? parsed : parsed.contacts;
+          if (!Array.isArray(importedContacts)) {
+            showToast('Invalid backup file');
+            return;
+          }
+          mergeImportedContacts(importedContacts);
+          if (parsed.myCard && typeof parsed.myCard === 'object') {
+            myCard = { ...defaultMyCard, ...parsed.myCard };
+            saveMyCard();
+            loadMyCard();
+          }
+          if (parsed.sharePrefs && typeof parsed.sharePrefs === 'object') {
+            sharePrefs = { ...defaultSharePrefs, ...parsed.sharePrefs };
+            saveSharePrefs();
+            applySharePrefsToUI();
+          }
+        } catch {
+          showToast('Could not import file');
+        } finally {
+          e.target.value = '';
+        }
+      });
+
       // Share buttons
       $('tapShareBtn').addEventListener('click', async () => {
         const shareUrl = getShareUrl();
@@ -1624,7 +1954,10 @@
     }
 
     // ===== Start =====
-    init();
+    init().catch(() => {
+      showToast('Could not load local data');
+      splash.classList.add('hidden');
+    });
   </script>
 </body>
 </html>

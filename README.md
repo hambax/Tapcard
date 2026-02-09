@@ -28,4 +28,10 @@ Then open `http://localhost:4173`.
 - **Fallback:** Native share sheet or copied link.
 - **Contact export:** vCard download (`.vcf`) for easy import to contacts.
 
-All records are stored locally in browser storage on the device.
+## Data model
+
+- Contacts, profile details, and sharing preferences are persisted locally using IndexedDB.
+- JSON backup export/import is available from **My Card**.
+- Shared TapCard links (`#tapcard=...`) can be saved directly into the local rolodex.
+
+All records remain local to the device browser unless the user explicitly shares them.
